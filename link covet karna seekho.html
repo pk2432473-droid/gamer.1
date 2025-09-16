@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tournament + Running Game</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #1a1a1a; color: #fff; text-align: center; }
+    h1, h2 { color: #ffcc00; }
+    .leaderboard, .tournament, .game-section {
+      background: #222; margin: 20px; padding: 20px; border-radius: 10px;
+    }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { padding: 10px; border: 1px solid #444; }
+    th { background: #333; }
+    canvas { background: #eee; display: block; margin: 20px auto; border: 2px solid #444; }
+    button { padding: 10px; margin: 10px; border: none; border-radius: 5px; background: #ffcc00; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>🏆 Tournament Leaderboard + Running Game</h1>
+
+  <div class="leaderboard">
+    <h2>Leaderboard</h2>
+    <table id="leaderboardTable">
+      <tr><th>Rank</th><th>Player</th><th>Score</th></tr>
+    </table>
+    <form id="playerForm">
+      <input type="text" id="playerName" placeholder="Enter player name" required>
+      <input type="number" id="playerScore" placeholder="Score" required>
+      <button type="submit">Add Player</button>
+    </form>
+  </div>
+
+  <div class="tournament">
+    <h2>Tournament Bracket</h2>
+    <p>Player1 vs Player2 → Winner advances</p>
+    <p>Player3 vs Player4 → Winner advances</p>
+  </div>
+
+  <div class="game-section">
+    <h2>🎮 Running Game</h2>
+    <canvas id="gameCanvas" width="600" height="200"></canvas>
+    <p id="gameScore">Score: 0</p>
+    <button onclick="restartGame()">Restart Game</button>
+  </div>
+
+  <script>
+    // Leaderboard
+    const form = document.getElementById('playerForm');
+    const table = document.getElementById('leaderboardTable');
+    let players = [];
+    function updateLeaderboard() {
+      players.sort((a,b) => b.score - a.score);
+      table.innerHTML = '<tr><th>Rank</th><th>Player</th><th>Score</th></tr>';
+      players.forEach((p,i) => {
+        table.innerHTML += `<tr><td>${i+1}</td><td>${p.name}</td><td>${p.score}</td></tr>`;
+      });
+    }
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const name = document.getElementById('playerName').value;
+      const score = parseInt(document.getElementById('playerScore').value);
+      players.push({name, score});
+      updateLeaderboard();
+      form.reset();
+    });
+
+    // Running Game
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    let player, obstacles, score, gameOver;
+
+    function initGame() {
+      player = { x: 50, y: 150, w: 30, h: 30, dy: 0, jump: -10, gravity: 0.6 };
+      obstacles = [];
+      score = 0;
+      gameOver = false;
+      document.getElementById('gameScore').innerText = 'Score: 0';
+    }
+
+    function drawPlayer() {
+      ctx.fillStyle = 'blue';
+      ctx.fillRect(player.x, player.y, player.w, player.h);
+    }
+
+    function drawObstacles() {
+      ctx.fillStyle = 'red';
+      obstacles.forEach(o => ctx.fillRect(o.x, o.y, o.w, o.h));
+    }
+
+    function updateGame() {
+      if (gameOver) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Player
+      player.y += player.dy;
+      player.dy += player.gravity;
+      if (player.y + player.h > canvas.height) {
+        player.y = canvas.height - player.h;
+        player.dy = 0;
+      }
+      drawPlayer();
+
+      // Obstacles
+      obstacles.forEach(o => {
+        o.x -= 5;
+        if (o.x + o.w < 0) {
+          obstacles.shift();
+          score++;
+          document.getElementById('gameScore').innerText = 'Score: ' + score;
+        }
+        // Collision
+        if (player.x < o.x + o.w && player.x + player.w > o.x &&
+            player.y < o.y + o.h && player.y + player.h > o.y) {
+          gameOver = true;
+          document.getElementById('gameScore').innerText = 'Game Over! Final Score: ' + score;
+        }
+      });
+      drawObstacles();
+
+      requestAnimationFrame(updateGame);
+    }
+
+    function spawnObstacle() {
+      if (gameOver) return;
+      let height = 30 + Math.random() * 50;
+      obstacles.push({ x: canvas.width, y: canvas.height - height, w: 20, h: height });
+      setTimeout(spawnObstacle, 1500 + Math.random() * 1000);
+    }
+
+    document.addEventListener('keydown', e => {
+      if (e.code === 'Space' && player.y + player.h >= canvas.height) {
+        player.dy = player.jump;
+      }
+    });
+
+    function restartGame() {
+      initGame();
+      spawnObstacle();
+      updateGame();
+    }
+
+    restartGame();
+  </script>
+</body>
+</html>
